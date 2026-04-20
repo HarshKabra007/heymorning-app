@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Habit Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; font-family:'DM Sans',sans-serif; -webkit-font-smoothing:antialiased; }
+
+:root {
+    --cream: #faf8f2; --white: #ffffff; --border: #ede8df; --border2: #e0d9ce;
+    --text: #2d2a30; --text2: #5a5560; --text3: #8a8590; --text4: #aaa5b0; --text5: #ccc8d0; --text6: #e5e0e8;
+    --tan: #d4b88a; --tan-bg: #f0e6d2; --tan-dark: #c4a670;
+    --pink-bar: #f2b0be; --pink-bar2: #f0a0b0;
+    --w1: #7aaed4; --w1bg: #e8f0f8; --w1ring: #a8d0ec;
+    --w2: #e8899a; --w2bg: #fce8ec; --w2ring: #f0b0be;
+    --w3: #7ec4a0; --w3bg: #e4f4ec; --w3ring: #a8dcc0;
+    --w4: #7aaed4; --w4bg: #e8f0f8; --w4ring: #a8d0ec;
+    --w5: #e8c88a; --w5bg: #faf2e0; --w5ring: #f0daa8;
+}
+body.dark {
+    --cream: #121016; --white: #1a1820; --border: #2a2630; --border2: #3a3440;
+    --text: #eeeaf0; --text2: #ccc6d2; --text3: #9a94a4; --text4: #6a6478; --text5: #4a4458; --text6: #2e2a38;
+    --tan: #8a7a5a; --tan-bg: #2a2418; --tan-dark: #a89060;
+    --pink-bar: #7a4a56; --pink-bar2: #8a5a66;
+    --w1: #5a8ab0; --w1bg: #1a2028; --w1ring: #7aaaca;
+    --w2: #c06a7a; --w2bg: #2a1820; --w2ring: #d08a9a;
+    --w3: #5aa07a; --w3bg: #182a20; --w3ring: #7abca0;
+    --w4: #5a8ab0; --w4bg: #1a2028; --w4ring: #7aaaca;
+    --w5: #c0a86a; --w5bg: #2a2418; --w5ring: #d0b880;
+}
+
+body { background: var(--cream); color: var(--text); min-height:100vh; transition: background 0.3s, color 0.3s; }
+.app { display:flex; min-height:100vh; }
+
+/* SIDEBAR */
+.sidebar {
+    width:240px; background:var(--white); border-right:1px solid var(--border);
+    padding:24px 18px; flex-shrink:0; overflow-y:auto;
+    position:sticky; top:0; height:100vh;
+    transition: width 0.3s, padding 0.3s;
+}
+.sidebar.collapsed { width:0; padding:24px 0; overflow:hidden; }
+.sidebar-toggle {
+    position:fixed; top:12px; left:240px; z-index:10;
+    width:24px; height:24px; border-radius:50%;
+    background:var(--white); border:1px solid var(--border);
+    cursor:pointer; display:flex; align-items:center; justify-content:center;
+    font-size:0.6rem; color:var(--text4); transition:left 0.3s;
+}
+.sidebar-toggle.shifted { left:6px; }
+
+.month-title { font-family:'Playfair Display',serif; font-size:2.2rem; font-weight:600; font-style:italic; color:var(--text); }
+.tracker-sub { font-size:0.55rem; color:var(--text3); letter-spacing:3px; text-transform:uppercase; font-weight:600; margin-top:2px; }
+
+.month-selectors { margin-top:14px; display:flex; flex-direction:column; gap:4px; }
+.month-sel-row { display:flex; align-items:center; }
+.month-sel-label {
+    font-size:0.5rem; font-weight:700; letter-spacing:2px; text-transform:uppercase;
+    color:var(--tan-dark); background:var(--tan-bg); padding:4px 10px; border-radius:4px 0 0 4px;
+    width:60px; text-align:center;
+}
+.month-sel-row select {
+    flex:1; padding:4px 8px; border:1px solid var(--border); border-left:none;
+    border-radius:0 4px 4px 0; font-size:0.7rem; background:var(--white); color:var(--text); outline:none;
+}
+
+.photo-frame {
+    margin-top:16px; border:3px solid var(--tan-bg); border-radius:6px;
+    padding:8px; background:var(--white); text-align:center;
+}
+.photo-placeholder {
+    width:100%; aspect-ratio:4/3; background:linear-gradient(135deg, #f8e8d8, #f0d8c8, #e8d0c0);
+    border-radius:4px; display:flex; align-items:center; justify-content:center;
+    font-size:0.6rem; color:var(--tan-dark);
+}
+.affirmation-box { margin-top:8px; }
+.affirmation-title { font-family:'Playfair Display',serif; font-style:italic; font-size:0.75rem; color:var(--text3); }
+.affirmation-text { font-family:'Playfair Display',serif; font-style:italic; font-size:0.68rem; color:var(--text4); line-height:1.4; margin-top:2px; }
+
+.section-bar {
+    font-size:0.5rem; color:white; text-transform:uppercase; letter-spacing:2.5px; font-weight:700;
+    background:var(--pink-bar); padding:5px 10px; border-radius:3px; margin:16px 0 8px 0;
+}
+
+.sidebar .add-form { display:flex; flex-direction:column; gap:5px; }
+.sidebar .add-form input, .sidebar .add-form select {
+    padding:5px 8px; border:1px solid var(--border2); border-radius:4px;
+    font-size:0.7rem; background:var(--white); color:var(--text); outline:none;
+}
+.sidebar .add-form button {
+    padding:5px; border:none; border-radius:4px; background:var(--pink-bar);
+    color:white; font-weight:600; font-size:0.68rem; cursor:pointer;
+}
+.cat-legend { display:flex; flex-direction:column; gap:2px; }
+.cat-legend-item { display:flex; align-items:center; gap:6px; font-size:0.68rem; color:var(--text2); }
+.cat-dot { width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+.add-cat-row { display:flex; gap:3px; margin-top:5px; }
+.add-cat-row input { flex:1; padding:3px 6px; border:1px solid var(--border2); border-radius:4px; font-size:0.65rem; background:var(--white); color:var(--text); outline:none; }
+.add-cat-row input[type="color"] { width:24px; height:22px; padding:1px; border-radius:4px; cursor:pointer; }
+.add-cat-row button { padding:3px 7px; border:none; border-radius:4px; background:var(--pink-bar); color:white; font-size:0.6rem; font-weight:600; cursor:pointer; }
+.data-actions { display:flex; gap:3px; margin-top:5px; }
+.data-actions button { flex:1; padding:4px; border:1px solid var(--border2); border-radius:4px; background:var(--white); color:var(--text3); font-size:0.6rem; cursor:pointer; }
+.data-actions button:hover { background:var(--tan-bg); }
+
+/* MAIN */
+.main { flex:1; padding:20px 24px; min-width:0; overflow-x:hidden; }
+.top-bar { display:flex; justify-content:flex-end; align-items:center; gap:12px; margin-bottom:12px; }
+.nickname-input {
+    background:none; border:none; border-bottom:1.5px dashed var(--border2);
+    font-family:'Playfair Display',serif; font-size:0.95rem; font-weight:600; font-style:italic;
+    color:var(--text); outline:none; width:130px; text-align:right; padding:2px 0;
+}
+.nickname-input::placeholder { color:var(--text6); font-weight:400; }
+.theme-toggle {
+    width:42px; height:22px; border-radius:11px; border:none;
+    background:var(--border2); cursor:pointer; position:relative; transition:background 0.3s; flex-shrink:0;
+}
+.theme-toggle .knob {
+    width:16px; height:16px; border-radius:50%; background:var(--white);
+    position:absolute; top:3px; left:3px; transition:transform 0.3s;
+    box-shadow:0 1px 3px rgba(0,0,0,0.1); display:flex; align-items:center; justify-content:center; font-size:0.55rem;
+}
+body.dark .theme-toggle { background:#3e3648; }
+body.dark .theme-toggle .knob { transform:translateX(20px); }
+
+/* TOP SECTION: bar chart + right stats */
+.top-section { display:grid; grid-template-columns:1fr 220px; gap:12px; margin-bottom:12px; align-items:stretch; }
+.bar-card {
+    display:flex; flex-direction:column;
+    background:linear-gradient(160deg, #f0f7ff 0%, #faf8f2 40%, #fef6f8 100%);
+    border:none; border-radius:16px; padding:16px 16px 0; overflow:hidden;
+    box-shadow:0 4px 20px rgba(120,170,210,0.12), 0 1px 4px rgba(0,0,0,0.04);
+}
+body.dark .bar-card { background:linear-gradient(160deg, #1a2030 0%, #1a1820 40%, #221a22 100%); box-shadow:0 4px 20px rgba(0,0,0,0.3); }
+.mountain-bg { width:100%; display:block; flex:1; min-height:50px; }
+.graph-divider { height:1px; background:linear-gradient(90deg, transparent 0%, var(--border2) 20%, var(--border2) 80%, transparent 100%); margin:6px 0; flex-shrink:0; }
+.bars-wrap { flex:1; display:flex; flex-direction:column; padding:0 4px; }
+.week-bar-labels { display:flex; margin-bottom:4px; }
+.week-bar-label { text-align:center; font-size:0.48rem; font-weight:700; color:var(--text4); letter-spacing:1px; text-transform:lowercase; font-style:italic; }
+.bars { display:flex; align-items:flex-end; flex:1.4; min-height:80px; gap:3px; }
+.bar-col { display:flex; flex-direction:column; align-items:center; flex:1; min-width:0; }
+.bar-fill { width:60%; border-radius:4px 4px 1px 1px; min-height:2px; transition:height 0.4s cubic-bezier(0.4,0,0.2,1); }
+.bar-pct { font-size:0.35rem; color:var(--text4); margin-bottom:1px; white-space:nowrap; font-weight:600; }
+.bar-day { font-size:0.42rem; color:var(--text5); margin-top:3px; margin-bottom:10px; }
+.bar-day.today { color:var(--w2); font-weight:700; font-size:0.48rem; }
+
+.right-stats { display:flex; flex-direction:column; gap:8px; }
+.daily-prog-card {
+    background:linear-gradient(135deg, #fce8ec 0%, #fff0f3 50%, #fef8f9 100%);
+    border:none; border-radius:16px; padding:16px 12px; text-align:center;
+    box-shadow:0 4px 16px rgba(230,130,150,0.12), 0 1px 3px rgba(0,0,0,0.03);
+}
+body.dark .daily-prog-card { background:linear-gradient(135deg, #2a1820 0%, #221620 100%); box-shadow:0 4px 16px rgba(0,0,0,0.3); }
+.dp-title { font-size:0.48rem; letter-spacing:2px; text-transform:uppercase; color:var(--text3); font-weight:700; line-height:1.3; }
+.dp-big { font-size:1.6rem; font-weight:700; color:var(--text); margin-top:4px; }
+.habits-card {
+    background:linear-gradient(135deg, #e8f0f8 0%, #eef5fc 50%, #f5f9ff 100%);
+    border:none; border-radius:16px; padding:16px 12px; text-align:center;
+    box-shadow:0 4px 16px rgba(120,170,210,0.12), 0 1px 3px rgba(0,0,0,0.03);
+}
+body.dark .habits-card { background:linear-gradient(135deg, #1a2430 0%, #182030 100%); box-shadow:0 4px 16px rgba(0,0,0,0.3); }
+.habits-big { font-size:1.2rem; font-weight:700; color:var(--text); }
+.right-top10 { background:linear-gradient(180deg, var(--white) 0%, #faf8f4 100%); border:none; border-radius:16px; padding:12px; flex:1; box-shadow:0 4px 16px rgba(0,0,0,0.04), 0 1px 3px rgba(0,0,0,0.02); }
+body.dark .right-top10 { background:linear-gradient(180deg, var(--white) 0%, #161420 100%); box-shadow:0 4px 16px rgba(0,0,0,0.3); }
+.right-top10-row { display:flex; gap:6px; align-items:center; padding:2px 0; font-size:0.55rem; }
+.right-top10-num { color:var(--text5); width:12px; text-align:right; font-weight:600; }
+.right-top10-name { color:var(--text2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.dp-date { font-size:0.5rem; text-transform:uppercase; letter-spacing:2px; color:var(--text3); font-weight:700; }
+.dp-date-big { font-size:2rem; font-weight:700; color:var(--text); line-height:1; margin:2px 0; }
+.dp-date-month { font-size:0.48rem; color:var(--text4); font-weight:600; margin-bottom:8px; }
+.dp-ring { display:flex; justify-content:center; }
+.dp-ring .ring-wrap { width:64px!important; height:64px!important; }
+.dp-ring .ring-label { font-size:0.55rem!important; }
+.dp-today-label { font-size:0.5rem; color:var(--text3); font-weight:600; margin-top:6px; }
+.dp-progress-bar { width:100%; height:6px; background:var(--border); border-radius:3px; margin:8px 0 4px; overflow:hidden; }
+.dp-progress-fill { height:100%; border-radius:3px; transition:width 0.4s ease; }
+.dp-progress-label { font-size:0.45rem; color:var(--text4); font-weight:600; }
+.right-top10-title { font-size:0.5rem; text-transform:uppercase; letter-spacing:2px; color:var(--text4); font-weight:700; margin-bottom:6px; }
+.right-top10-bar { flex:1; height:4px; background:var(--border); border-radius:2px; overflow:hidden; display:flex; }
+.right-top10-bar span { height:100%; border-radius:2px; transition:width 0.3s ease; }
+
+/* WEEK RINGS ROW */
+.rings-row { display:flex; gap:8px; justify-content:center; margin-bottom:16px; }
+.ring-card { text-align:center; flex:1; }
+.ring-wrap { position:relative; display:inline-block; }
+.ring-label { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); font-size:0.7rem; font-weight:700; color:var(--text); }
+.ring-week { font-size:0.5rem; color:var(--text4); letter-spacing:1px; font-weight:600; margin-top:4px; text-transform:lowercase; font-style:italic; }
+
+/* TOP 10 + rings layout */
+.mid-section { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px; }
+.top-habits-card { background:var(--white); border:1px solid var(--border); border-radius:8px; padding:12px; }
+.th-row { display:flex; justify-content:space-between; align-items:center; padding:3px 0; font-size:0.62rem; }
+.th-row .th-rank { color:var(--text5); width:16px; }
+.th-row .th-name { flex:1; color:var(--text2); margin-left:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.th-row .th-pct { font-weight:700; color:var(--text); min-width:36px; text-align:right; }
+.th-header { display:flex; justify-content:space-between; font-size:0.5rem; color:var(--text5); font-style:italic; padding:2px 0 4px; border-bottom:1px solid var(--border); margin-bottom:4px; }
+
+/* HABIT GRID */
+.grid-card { background:var(--white); border:1px solid var(--border); border-radius:8px; padding:14px; margin-bottom:16px; overflow-x:auto; }
+
+.week-spans { display:flex; }
+.week-spans .name-sp { width:130px; flex-shrink:0; }
+.week-spans .goal-sp { width:70px; flex-shrink:0; }
+.week-span-bar { display:flex; align-items:center; justify-content:center; font-size:0.45rem; font-weight:700; letter-spacing:1.5px; color:white; border-radius:3px; padding:3px 0; margin:0 1px; text-transform:lowercase; font-style:italic; }
+
+.dow-row { display:flex; align-items:center; }
+.dow-row .name-sp { width:130px; flex-shrink:0; }
+.dow-row .goal-sp { width:70px; flex-shrink:0; }
+.dow-cell { flex:1; min-width:0; max-width:22px; text-align:center; font-size:0.4rem; font-weight:700; color:var(--text4); margin:0 0.5px; }
+
+.daynum-row { display:flex; align-items:center; margin-bottom:2px; }
+.daynum-row .name-sp { width:130px; flex-shrink:0; }
+.daynum-row .goal-sp { width:70px; flex-shrink:0; font-size:0.42rem; font-weight:700; color:var(--text4); text-align:center; display:flex; }
+.daynum-row .goal-sp span { flex:1; text-align:center; }
+.daynum-cell.today-num { background:var(--w2); color:white; border-radius:3px; }
+.daynum-cell { flex:1; min-width:0; max-width:22px; text-align:center; font-size:0.4rem; color:var(--text3); margin:0 0.5px; font-weight:600; }
+
+.habit-row { display:flex; align-items:center; margin-bottom:1px; }
+.habit-row .name-col {
+    width:130px; flex-shrink:0; padding-right:4px;
+    font-size:0.6rem; font-weight:500; white-space:nowrap;
+    overflow:visible; display:flex; align-items:center; gap:3px; color:var(--text); position:relative;
+}
+.habit-row .name-col > span:nth-child(2) { overflow:hidden; text-overflow:ellipsis; min-width:0; flex:1; }
+.habit-num { font-size:0.5rem; color:var(--text5); width:14px; text-align:right; flex-shrink:0; }
+.habit-row .goal-col { width:70px; flex-shrink:0; font-size:0.48rem; color:var(--text3); text-align:center; display:flex; }
+.habit-row .goal-col span { flex:1; text-align:center; }
+
+.cell {
+    flex:1; min-width:0; aspect-ratio:1; max-width:22px; border-radius:3px; margin:0.5px;
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; transition:all 0.1s; border:1.5px solid var(--border2);
+}
+.cell.empty { background:var(--white); }
+.cell.empty:hover { border-color:var(--text4); }
+.cell.checked { color:white; border-color:transparent; }
+.cell.future { background:var(--cream); border-color:var(--border); cursor:default; opacity:0.5; }
+.cell.today-cell { outline:2px solid var(--w2); outline-offset:-1px; }
+.cell .check-mark { font-size:0.4rem; font-weight:700; }
+.remove-btn { background:none; border:none; color:var(--w2); font-size:0.5rem; cursor:pointer; opacity:0; transition:opacity 0.15s; padding:0 2px; }
+.habit-row:hover .remove-btn { opacity:1; }
+.rename-input { background:none; border:none; border-bottom:1px dashed var(--w2); font-size:0.6rem; font-weight:500; color:var(--text); outline:none; width:100%; padding:0; }
+.freq-badge { font-size:0.38rem; color:var(--w2); background:var(--w2bg); padding:1px 3px; border-radius:3px; flex-shrink:0; }
+
+/* DAILY PROGRESS TABLE (right of grid) */
+.dp-table-card { background:var(--white); border:1px solid var(--border); border-radius:8px; padding:12px; }
+.dp-t-row { display:flex; align-items:center; padding:2px 0; font-size:0.58rem; border-bottom:1px solid var(--border); }
+.dp-t-row:last-child { border-bottom:none; }
+.dp-t-day { width:20px; color:var(--text4); font-weight:600; }
+.dp-t-bar { flex:1; height:3px; background:var(--border); border-radius:2px; margin:0 6px; }
+.dp-t-fill { height:100%; border-radius:2px; }
+.dp-t-frac { font-size:0.52rem; color:var(--text3); min-width:50px; text-align:right; }
+
+/* BOTTOM CARDS ROW */
+.bottom-row { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-bottom:16px; }
+.bottom-card { background:var(--white); border:1px solid var(--border); border-radius:8px; padding:12px; }
+.streak-row { padding:4px 0; border-bottom:1px solid var(--border); }
+.streak-row:last-child { border-bottom:none; }
+.streak-header { display:flex; justify-content:space-between; font-size:0.6rem; color:var(--text); }
+.streak-blocks { margin-top:2px; display:flex; gap:2px; flex-wrap:wrap; }
+.streak-block { width:8px; height:8px; border-radius:2px; }
+.cat-breakdown { padding:3px 0; }
+.cat-row { display:flex; justify-content:space-between; align-items:center; font-size:0.65rem; margin-bottom:3px; color:var(--text); }
+.cat-row-name { display:flex; align-items:center; gap:4px; }
+.cat-row-pct { font-weight:700; }
+.progress-bg { height:3px; background:var(--border); border-radius:2px; margin-top:2px; }
+.progress-fill { height:100%; border-radius:2px; }
+.reflection-area {
+    width:100%; min-height:40px; max-height:80px; resize:vertical;
+    background:var(--cream); color:var(--text); border:1px solid var(--border2);
+    border-radius:4px; padding:6px; font-size:0.68rem; font-family:'DM Sans',sans-serif; outline:none; margin-top:4px;
+}
+.reflection-area:focus { border-color:var(--tan); }
+.reflection-area::placeholder { color:var(--text5); }
+
+/* HEATMAP */
+.heatmap-card { background:var(--white); border:1px solid var(--border); border-radius:8px; padding:14px; margin-bottom:16px; }
+.heatmap-grid { display:flex; gap:2px; }
+.heatmap-col { display:flex; flex-direction:column; gap:2px; }
+.heatmap-cell { width:9px; height:9px; border-radius:2px; background:var(--cream); }
+.heatmap-months { display:flex; margin-bottom:4px; }
+.heatmap-month-label { font-size:0.42rem; color:var(--text5); }
+.heatmap-legend { display:flex; align-items:center; gap:3px; margin-top:6px; }
+.heatmap-legend span { font-size:0.42rem; color:var(--text5); }
+
+/* Grid + daily progress side layout */
+.grid-dp-layout { display:grid; grid-template-columns:1fr 200px; gap:16px; margin-bottom:16px; }
+
+@media (max-width:1200px) { .grid-dp-layout { grid-template-columns:1fr; } .top-section { grid-template-columns:1fr; } .mid-section { grid-template-columns:1fr; } }
+@media (max-width:800px) { .app { flex-direction:column; } .sidebar { width:100%; height:auto; position:relative; padding:14px; } .main { padding:10px; } .bottom-row { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="app">
+    <button class="sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()">◀</button>
+    <aside class="sidebar" id="sidebar"></aside>
+    <main class="main" id="main"></main>
+</div>
+<script>
+const DEFAULT_CATEGORIES = { Health:'#8bc49a', Growth:'#7ab0d4', Mindfulness:'#c9a0d0', Work:'#e8c88a', Social:'#e8899a', Other:'#b0a8b8' };
+const DEFAULT_HABITS = [
+    {name:'Review class notes',category:'Growth',freq:'daily'},{name:'Complete assignments',category:'Work',freq:'daily'},
+    {name:'Organize study desk',category:'Work',freq:'daily'},{name:'Read 10 pages of a book',category:'Growth',freq:'daily'},
+    {name:'Exercise 30 minutes',category:'Health',freq:'daily'},{name:'Drink 8 glasses of water',category:'Health',freq:'daily'},
+    {name:'Meditate 10 minutes',category:'Mindfulness',freq:'daily'},{name:'Sleep by 11 PM',category:'Health',freq:'daily'},
+    {name:'Practice language skills',category:'Growth',freq:'weekdays'},{name:'Write in a journal',category:'Mindfulness',freq:'daily'},
+];
+const FREQ_OPTIONS = {
+    daily:{label:'Daily',applies:()=>true},
+    weekdays:{label:'Weekdays',applies:(d)=>{const dow=new Date(viewYear,viewMonth,d).getDay();return dow>0&&dow<6;}},
+    '3x':{label:'3x/week',target:3},'5x':{label:'5x/week',target:5},
+};
+const WC = ['#7aaed4','#e8899a','#7ec4a0','#7aaed4','#e8c88a'];
+const WBG = ['#e8f0f8','#fce8ec','#e4f4ec','#e8f0f8','#faf2e0'];
+const WC_DARK = ['#5a8ab0','#c06a7a','#5aa07a','#5a8ab0','#c0a86a'];
+const WBG_DARK = ['#1a2028','#2a1820','#182a20','#1a2028','#2a2418'];
+
+let state = JSON.parse(localStorage.getItem('habitTracker')||'null') || {habits:[...DEFAULT_HABITS],checks:{},nickname:'',darkMode:false};
+if(state.nickname===undefined) state.nickname='';
+if(state.darkMode===undefined) state.darkMode=false;
+if(!state.categories) state.categories={...DEFAULT_CATEGORIES};
+if(!state.reflections) state.reflections={};
+state.habits.forEach(h=>{if(!h.freq)h.freq='daily';});
+if(state.darkMode) document.body.classList.add('dark');
+
+function gc(cat){return state.categories[cat]||DEFAULT_CATEGORIES[cat]||'#b0a8b8';}
+const today=new Date(); let viewMonth=today.getMonth(), viewYear=today.getFullYear();
+function save(){localStorage.setItem('habitTracker',JSON.stringify(state));}
+function dk(i,d){return `${viewYear}-${String(viewMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}_${i}`;}
+function ic(i,d){return !!state.checks[dk(i,d)];}
+function tc(i,d){const k=dk(i,d);state.checks[k]=!state.checks[k];if(!state.checks[k])delete state.checks[k];save();render();}
+function dim(){return new Date(viewYear,viewMonth+1,0).getDate();}
+function mn(){return new Date(viewYear,viewMonth).toLocaleString('default',{month:'long'});}
+function dow(d){return new Date(viewYear,viewMonth,d).getDay();}
+function isF(d){return new Date(viewYear,viewMonth,d)>new Date(today.getFullYear(),today.getMonth(),today.getDate());}
+function isT(d){return d===today.getDate()&&viewMonth===today.getMonth()&&viewYear===today.getFullYear();}
+function md(){if(viewMonth===today.getMonth()&&viewYear===today.getFullYear())return Math.min(today.getDate(),dim());return dim();}
+
+function ha(i,d){
+    const f=state.habits[i].freq||'daily';
+    if(f==='daily')return true;
+    if(f==='weekdays'){const dw=new Date(viewYear,viewMonth,d).getDay();return dw>0&&dw<6;}
+    return true;
+}
+function haG(i,y,m,d){
+    const f=state.habits[i].freq||'daily';
+    if(f==='daily')return true;
+    if(f==='weekdays'){const dw=new Date(y,m,d).getDay();return dw>0&&dw<6;}
+    return true;
+}
+function hc(i){
+    const m2=md();if(m2===0)return 0;
+    const f=state.habits[i].freq||'daily';
+    if(f==='3x'||f==='5x'){
+        const t=f==='3x'?3:5;let wd=0,wt=0;
+        for(const[ws,we]of wr()){if(ws>m2)break;wt++;let c=0;for(let d=ws;d<=Math.min(we,m2);d++)if(ic(i,d))c++;if(c>=t)wd++;}
+        return wt?Math.round(wd/wt*1000)/10:0;
+    }
+    let ap=0,dn=0;for(let d=1;d<=m2;d++){if(ha(i,d)){ap++;if(ic(i,d))dn++;}}
+    return ap?Math.round(dn/ap*1000)/10:0;
+}
+function dc(d){
+    if(!state.habits.length)return 0;let ap=0,dn=0;
+    for(let i=0;i<state.habits.length;i++){if(ha(i,d)){ap++;if(ic(i,d))dn++;}}
+    return ap?Math.round(dn/ap*1000)/10:0;
+}
+function dcf(d){
+    if(!state.habits.length)return{done:0,total:0};let ap=0,dn=0;
+    for(let i=0;i<state.habits.length;i++){if(ha(i,d)){ap++;if(ic(i,d))dn++;}}
+    return{done:dn,total:ap};
+}
+function gs(i){
+    let cur=0,best=0,run=0;
+    for(let d=md();d>=1;d--){if(ic(i,d))cur++;else break;}
+    for(let d=1;d<=dim();d++){if(ic(i,d)){run++;best=Math.max(best,run);}else run=0;}
+    return{current:cur,best};
+}
+function wr(){const d=dim(),w=[];let s=1;while(s<=d){const e=Math.min(s+6,d);w.push([s,e]);s=e+1;}return w;}
+function wc(ws,we){let t=0,d2=0;for(let d=ws;d<=we&&d<=dim();d++)for(let i=0;i<state.habits.length;i++){t++;if(ic(i,d))d2++;}return t?Math.round(d2/t*1000)/10:0;}
+function op(){const m2=md(),t=m2*state.habits.length;if(!t)return{pct:0,done:0,total:0};let d2=0;for(let i=0;i<state.habits.length;i++)for(let d=1;d<=m2;d++)if(ic(i,d))d2++;return{pct:Math.round(d2/t*1000)/10,done:d2,total:t};}
+function wi(d){const w=wr();for(let i=0;i<w.length;i++)if(d>=w[i][0]&&d<=w[i][1])return i;return 0;}
+function isDk(){return document.body.classList.contains('dark');}
+function wCol(i){return isDk()?WC_DARK[i%5]:WC[i%5];}
+function wBg(i){return isDk()?WBG_DARK[i%5]:WBG[i%5];}
+
+function svgRing(pct,size,stroke,color,ringBg){
+    const r=(size-stroke)/2,circ=2*Math.PI*r,off=circ*(1-pct/100);
+    return `<div class="ring-wrap" style="width:${size}px;height:${size}px;">
+        <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+            <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${ringBg||'var(--border)'}" stroke-width="${stroke}"/>
+            <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${color}" stroke-width="${stroke}"
+                stroke-dasharray="${circ}" stroke-dashoffset="${off}" stroke-linecap="round" transform="rotate(-90 ${size/2} ${size/2})" style="transition:stroke-dashoffset 0.4s;"/>
+        </svg>
+        <div class="ring-label">${Math.round(pct*10)/10}%</div>
+    </div>`;
+}
+
+function mountainSvg(d2,m2,weeks){
+    const W=800,H=200;
+    const pts=[];
+    for(let d=1;d<=d2;d++){
+        const pct=d<=m2?dc(d):0;
+        pts.push(pct);
+    }
+    if(pts.length<2){
+        const c1=isDk()?'rgba(80,120,160,0.15)':'rgba(180,210,240,0.4)';
+        return `<svg class="mountain-bg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:100%;"><rect width="${W}" height="${H}" fill="${c1}" opacity="0.3"/></svg>`;
+    }
+
+    function x(i){return(i/(d2-1))*W;}
+    function y(v){return H-(v/100)*(H*0.85);}
+
+    // Smooth curve using catmull-rom to bezier
+    function smoothPath(values){
+        const points=values.map((v,i)=>({x:x(i),y:y(v)}));
+        if(points.length<2)return'';
+        let d=`M${points[0].x},${points[0].y}`;
+        for(let i=0;i<points.length-1;i++){
+            const p0=points[Math.max(0,i-1)];
+            const p1=points[i];
+            const p2=points[i+1];
+            const p3=points[Math.min(points.length-1,i+2)];
+            const cp1x=p1.x+(p2.x-p0.x)/6;
+            const cp1y=p1.y+(p2.y-p0.y)/6;
+            const cp2x=p2.x-(p3.x-p1.x)/6;
+            const cp2y=p2.y-(p3.y-p1.y)/6;
+            d+=` C${cp1x.toFixed(1)},${cp1y.toFixed(1)} ${cp2x.toFixed(1)},${cp2y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)}`;
+        }
+        return d;
+    }
+
+    const linePath=smoothPath(pts);
+    const areaPath=linePath+` L${x(d2-1)},${H} L${x(0)},${H} Z`;
+
+    // 7-day moving average
+    const avg=pts.map((v,i)=>{
+        let sum=0,cnt=0;
+        for(let j=Math.max(0,i-3);j<=Math.min(pts.length-1,i+3);j++){sum+=pts[j];cnt++;}
+        return sum/cnt;
+    });
+    const avgPath=smoothPath(avg);
+    const avgArea=avgPath+` L${x(d2-1)},${H} L${x(0)},${H} Z`;
+
+    const dk=isDk();
+    const wColors=dk?['#5a8ab0','#c06a7a','#5aa07a','#5a8ab0','#c0a86a']:WC;
+    const wBgs=dk?['rgba(90,138,176,0.3)','rgba(192,106,122,0.3)','rgba(90,160,122,0.3)','rgba(90,138,176,0.3)','rgba(192,168,106,0.3)']
+                  :['rgba(122,174,212,0.45)','rgba(232,137,154,0.45)','rgba(126,196,160,0.45)','rgba(122,174,212,0.45)','rgba(232,200,138,0.45)'];
+    const weekStops=weeks.map((w,i)=>{
+        const p1=((w[0]-1)/d2*100).toFixed(1);
+        const p2=(w[1]/d2*100).toFixed(1);
+        return `<stop offset="${p1}%" stop-color="${wBgs[i%5]}"/><stop offset="${p2}%" stop-color="${wBgs[i%5]}"/>`;
+    }).join('');
+    const lineStops=weeks.map((w,i)=>{
+        const p1=((w[0]-1)/d2*100).toFixed(1);
+        const p2=(w[1]/d2*100).toFixed(1);
+        return `<stop offset="${p1}%" stop-color="${wColors[i%5]}"/><stop offset="${p2}%" stop-color="${wColors[i%5]}"/>`;
+    }).join('');
+
+    return `<svg class="mountain-bg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+        <defs>
+            <linearGradient id="areaGrad" x1="0" y1="0" x2="1" y2="0">
+                ${weekStops}
+            </linearGradient>
+            <linearGradient id="areaGradV" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-opacity="1" stop-color="white"/>
+                <stop offset="100%" stop-opacity="0" stop-color="white"/>
+            </linearGradient>
+            <mask id="areaMask"><rect width="${W}" height="${H}" fill="url(#areaGradV)"/></mask>
+            <linearGradient id="lineGrad" x1="0" y1="0" x2="1" y2="0">
+                ${lineStops}
+            </linearGradient>
+            <linearGradient id="avgGrad" x1="0" y1="0" x2="1" y2="0">
+                ${weekStops}
+            </linearGradient>
+        </defs>
+        <path d="${avgArea}" fill="url(#avgGrad)" opacity="0.4" mask="url(#areaMask)"/>
+        <path d="${avgPath}" fill="none" stroke="url(#lineGrad)" stroke-width="2" stroke-linecap="round" opacity="0.4"/>
+        <path d="${areaPath}" fill="url(#areaGrad)" mask="url(#areaMask)"/>
+        <path d="${linePath}" fill="none" stroke="url(#lineGrad)" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>`;
+}
+
+function render(){renderSidebar();renderMain();}
+
+function renderSidebar(){
+    const el=document.getElementById('sidebar');
+    const allCats=[...new Set([...Object.keys(state.categories),...state.habits.map(h=>h.category)])].sort();
+    const catL=allCats.map(c=>{const n=state.habits.filter(h=>h.category===c).length;return `<div class="cat-legend-item"><div class="cat-dot" style="background:${gc(c)}"></div>${c} <span style="color:var(--text6)">(${n})</span></div>`;}).join('');
+    const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const mOpts=months.map((m,i)=>`<option value="${i}" ${i===viewMonth?'selected':''}>${m}</option>`).join('');
+    const yOpts=[viewYear-2,viewYear-1,viewYear,viewYear+1].map(y=>`<option value="${y}" ${y===viewYear?'selected':''}>${y}</option>`).join('');
+    el.innerHTML=`
+        <div class="month-title">${mn()}</div>
+        <div class="tracker-sub">Habit Tracker</div>
+        <div class="month-selectors">
+            <div class="month-sel-row"><div class="month-sel-label">Month</div><select onchange="viewMonth=+this.value;render()">${mOpts}</select></div>
+            <div class="month-sel-row"><div class="month-sel-label">Year</div><select onchange="viewYear=+this.value;render()">${yOpts}</select></div>
+        </div>
+        <div class="photo-frame">
+            <div class="photo-placeholder">Your Photo</div>
+            <div class="affirmation-box">
+                <div class="affirmation-title">I am ...</div>
+                <div class="affirmation-text">Focused, intentional, and ready for the month ahead.</div>
+            </div>
+        </div>
+        <div class="section-bar">Add Habit</div>
+        <div class="add-form">
+            <input type="text" id="newHabit" placeholder="e.g. Run 3km">
+            <select id="newCat">${Object.keys(state.categories).map(c=>`<option value="${c}">${c}</option>`).join('')}</select>
+            <select id="newFreq">${Object.entries(FREQ_OPTIONS).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('')}</select>
+            <button onclick="addHabit()">Add</button>
+        </div>
+        <div class="section-bar">Categories</div>
+        <div class="cat-legend">${catL}</div>
+        <div class="add-cat-row"><input type="text" id="newCatName" placeholder="New category"><input type="color" id="newCatColor" value="#b0b0b0"><button onclick="addCategory()">+</button></div>
+        <div class="section-bar">Data</div>
+        <div class="data-actions"><button onclick="exportData()">Export</button><button onclick="document.getElementById('importFile').click()">Import</button></div>
+        <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+    `;
+}
+
+function renderMain(){
+    const el=document.getElementById('main');
+    const prog=op();const weeks=wr();const d2=dim();const m2=md();
+    const dwL=['S','M','T','W','T','F','S'];
+    const todayD=today.getDate();
+    let todayDone=0;
+    state.habits.forEach((h,i)=>{if(ic(i,todayD))todayDone++;});
+    const todayTotal=state.habits.length;
+    const todayPct=todayTotal?Math.round(todayDone/todayTotal*100):0;
+    const monthNames=['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const dayNames=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    const todayName=dayNames[today.getDay()];
+    const monthName=monthNames[viewMonth];
+
+    // Bars
+    let barLabels='',barsH='';
+    weeks.forEach((w,wi)=>{
+        const span=w[1]-w[0]+1;
+        barLabels+=`<div class="week-bar-label" style="flex:${span}">week ${wi+1}</div>`;
+    });
+    for(let d=1;d<=d2;d++){
+        const dpct=d<=m2?dc(d):0;const h=Math.max(2,Math.round(dpct*1.5));
+        const color=d>m2?'var(--border)':wCol(wi(d));
+        barsH+=`<div class="bar-col"><div class="bar-pct">${d<=m2&&dpct>0?Math.round(dpct)+'%':''}</div><div class="bar-fill" style="height:${h}px;background:${color}"></div><div class="bar-day ${isT(d)?'today':''}">${d}</div></div>`;
+    }
+
+    // Week rings with colored backgrounds
+    const WRING=['var(--w1ring)','var(--w2ring)','var(--w3ring)','var(--w4ring)','var(--w5ring)'];
+    const ringsH=weeks.map((w,i)=>{
+        const wp=wc(w[0],w[1]);const c=wCol(i);
+        return `<div class="ring-card">${svgRing(wp,70,5,c,WRING[i%5])}<div class="ring-week">week ${i+1}</div></div>`;
+    }).join('');
+
+    // Top 10
+    const sorted=state.habits.map((h,i)=>({...h,i,comp:hc(i)})).sort((a,b)=>b.comp-a.comp).slice(0,10);
+    const topH=`<div class="th-header"><span>daily habit</span><span>progress</span></div>`+
+        sorted.map((h,r)=>`<div class="th-row"><span class="th-rank">${r+1}</span><span class="th-name">${h.name}</span><span class="th-pct">${h.comp}%</span></div>`).join('');
+
+    // Week spans for grid
+    let weekSpans='';
+    weeks.forEach((w,wi)=>{const span=w[1]-w[0]+1;weekSpans+=`<div class="week-span-bar" style="flex:${span};background:${wCol(wi)}">week ${wi+1}</div>`;});
+
+    // DOW row
+    let dowCells='';
+    for(let d=1;d<=d2;d++){const dw=dow(d);dowCells+=`<div class="dow-cell" style="color:${dw===0||dw===6?'var(--text6)':wCol(wi(d))}">${dwL[dw]}</div>`;}
+
+    // Day number row with today highlight
+    let dayNums='';
+    for(let d=1;d<=d2;d++){const todayCls=isT(d)?' today-num':'';dayNums+=`<div class="daynum-cell${todayCls}" style="background:${isT(d)?wCol(wi(d)):wBg(wi(d))};${isT(d)?'color:white;':''}border-radius:2px;">${d}</div>`;}
+
+    // Habit rows
+    let habitRows='';
+    state.habits.forEach((habit,i)=>{
+        const comp=hc(i);const freq=habit.freq||'daily';
+        const freqL=freq!=='daily'?`<span class="freq-badge">${FREQ_OPTIONS[freq]?.label||freq}</span>`:'';
+        let cells='';
+        for(let d=1;d<=d2;d++){
+            const fut=isF(d);const applies=ha(i,d);const checked=ic(i,d);const t=isT(d);
+            const w=wi(d);
+            let cls=fut?'future':(!applies?'future':(checked?'checked':'empty'));
+            if(t)cls+=' today-cell';
+            const bg=checked&&!fut&&applies?`background:${wCol(w)};border-color:${wCol(w)};`:'';
+            const emptyBg=!checked&&!fut&&applies?`background:${wBg(w)};`:'';
+            const click=(fut||!applies)?'':`onclick="tc(${i},${d})"`;
+            const mark=checked&&!fut&&applies?'<span class="check-mark">✓</span>':'';
+            cells+=`<div class="cell ${cls}" style="${bg||emptyBg}" ${click}>${mark}</div>`;
+        }
+        const checkedCount=Array.from({length:d2},(_, idx)=>ic(i,idx+1)?1:0).reduce((a,b)=>a+b,0);
+        const totalApplicable=Array.from({length:d2},(_, idx)=>ha(i,idx+1)&&!isF(idx+1)?1:0).reduce((a,b)=>a+b,0);
+        const goalPct=totalApplicable?Math.round(checkedCount/totalApplicable*100):0;
+        habitRows+=`<div class="habit-row">
+            <div class="name-col"><span class="habit-num">${i+1}</span><span id="rename-${i}" ondblclick="renameHabit(${i})" title="Double-click to rename">${habit.name}</span>${freqL}<button class="remove-btn" onclick="removeHabit(${i})">✕</button></div>
+            ${cells}
+            <div class="goal-col"><span>${checkedCount}</span><span>${goalPct}%</span></div>
+        </div>`;
+    });
+
+    // Daily progress table
+    let dpRows='';
+    for(let d=1;d<=Math.min(m2,d2);d++){
+        const f=dcf(d);const pct=f.total?Math.round(f.done/f.total*100):0;
+        dpRows+=`<div class="dp-t-row"><span class="dp-t-day">${d}</span><div class="dp-t-bar"><div class="dp-t-fill" style="width:${pct}%;background:${wCol(wi(d))}"></div></div><span class="dp-t-frac">${f.done} / ${f.total}</span></div>`;
+    }
+
+    // Streaks
+    let streakH='';
+    state.habits.forEach((h,i)=>{const{current,best}=gs(i);if(best===0)return;const color=gc(h.category);
+        const blocks=Array.from({length:Math.min(best,14)},()=>`<div class="streak-block" style="background:${color}"></div>`).join('');
+        streakH+=`<div class="streak-row"><div class="streak-header"><span>${h.name}</span><span style="font-weight:700">${current}/${best}</span></div><div class="streak-blocks">${blocks}</div></div>`;
+    });
+
+    // Categories
+    const catMap={};state.habits.forEach((h,i)=>{if(!catMap[h.category])catMap[h.category]=[];catMap[h.category].push(hc(i));});
+    const catH=Object.keys(catMap).sort().map(cat=>{const avg=Math.round(catMap[cat].reduce((a,b)=>a+b,0)/catMap[cat].length*10)/10;const color=gc(cat);
+        return `<div class="cat-breakdown"><div class="cat-row"><div class="cat-row-name"><div class="cat-dot" style="background:${color}"></div>${cat}</div><div class="cat-row-pct">${avg}%</div></div><div class="progress-bg"><div class="progress-fill" style="width:${avg}%;background:${color}"></div></div></div>`;
+    }).join('');
+
+    const sunIcon=state.darkMode?'☾':'☀';
+
+    el.innerHTML=`
+        <div class="top-bar">
+            <input class="nickname-input" type="text" placeholder="Your name" value="${state.nickname}" onchange="updateNickname(this.value)" maxlength="20">
+            <button class="theme-toggle" onclick="toggleTheme()"><div class="knob">${sunIcon}</div></button>
+        </div>
+
+        <div class="top-section">
+            <div class="bar-card">
+                ${mountainSvg(d2,m2,weeks)}
+                <div class="graph-divider"></div>
+                <div class="bars-wrap">
+                    <div class="week-bar-labels">${barLabels}</div>
+                    <div class="bars">${barsH}</div>
+                </div>
+            </div>
+            <div class="right-stats">
+                <div class="daily-prog-card">
+                    <div class="dp-date">${todayName}</div>
+                    <div class="dp-date-big">${todayD}</div>
+                    <div class="dp-date-month">${monthName} ${viewYear}</div>
+                    <div class="dp-ring">${svgRing(todayPct,64,5,WC[wi(todayD)],WBG[wi(todayD)])}</div>
+                    <div class="dp-today-label">${todayDone}/${todayTotal} today</div>
+                </div>
+                <div class="habits-card">
+                    <div class="dp-title">Monthly Progress</div>
+                    <div class="habits-big">${prog.pct}%</div>
+                    <div class="dp-progress-bar"><div class="dp-progress-fill" style="width:${prog.pct}%;background:${WC[wi(todayD)]};"></div></div>
+                    <div class="dp-progress-label">${prog.done} / ${prog.total} completions</div>
+                </div>
+                <div class="right-top10">
+                    <div class="right-top10-title">Top Habits</div>
+                    ${sorted.slice(0,5).map((h,r)=>`<div class="right-top10-row"><span class="right-top10-num">${r+1}</span><span class="right-top10-name">${h.name}</span><span class="right-top10-bar"><span style="width:${m2?Math.round(h.comp/m2*100):0}%;background:${WC[r%5]};"></span></span></div>`).join('')}
+                </div>
+            </div>
+        </div>
+
+        <div class="mid-section">
+            <div style="display:flex;gap:8px;justify-content:center;align-items:flex-start;">
+                ${ringsH}
+            </div>
+            <div class="top-habits-card">
+                <div class="section-bar" style="margin-top:0;">Top 10 Habits</div>
+                ${topH}
+                <div style="margin-top:8px;font-size:0.48rem;color:var(--text5);font-style:italic;border-top:1px solid var(--border);padding-top:6px;">Over ${prog.done} on ${state.habits.length} habits — keep going! ✏</div>
+            </div>
+        </div>
+
+        <div class="grid-dp-layout">
+            <div class="grid-card">
+                <div class="section-bar" style="margin-top:0;display:flex;justify-content:space-between;align-items:center;">
+                    <span>Daily Habits</span>
+                    <span style="font-size:0.4rem;opacity:0.7;text-transform:none;letter-spacing:0;font-weight:400;">Double-click to rename</span>
+                </div>
+                <div class="week-spans"><div class="name-sp"></div>${weekSpans}<div class="goal-sp"></div></div>
+                <div class="dow-row"><div class="name-sp"></div>${dowCells}<div class="goal-sp"></div></div>
+                <div class="daynum-row"><div class="name-sp"></div>${dayNums}<div class="goal-sp"><span>goal</span><span>pe</span></div></div>
+                ${habitRows}
+            </div>
+            <div class="dp-table-card">
+                <div class="section-bar" style="margin-top:0;">Daily Progress</div>
+                <div style="max-height:420px;overflow-y:auto;">${dpRows||'<div style="color:var(--text6);font-size:0.65rem;">No data yet</div>'}</div>
+                <div style="margin-top:6px;font-size:0.48rem;color:var(--text5);font-style:italic;">x / ${state.habits.length} completed</div>
+            </div>
+        </div>
+
+        <div class="bottom-row">
+            <div class="bottom-card">
+                <div class="section-bar" style="margin-top:0;">Streaks</div>
+                ${streakH||'<div style="color:var(--text6);font-size:0.65rem;">No streaks yet</div>'}
+            </div>
+            <div class="bottom-card">
+                <div class="section-bar" style="margin-top:0;">By Category</div>
+                ${catH}
+            </div>
+            <div class="bottom-card">
+                <div class="section-bar" style="margin-top:0;">Monthly Reflection</div>
+                <textarea class="reflection-area" placeholder="How did this month go?" onchange="saveReflection(this.value)">${getReflection()}</textarea>
+            </div>
+        </div>
+
+        ${renderYearHeatmap()}
+    `;
+}
+
+function prevMonth(){viewMonth--;if(viewMonth<0){viewMonth=11;viewYear--;}render();}
+function nextMonth(){viewMonth++;if(viewMonth>11){viewMonth=0;viewYear++;}render();}
+function toggleTheme(){state.darkMode=!state.darkMode;document.body.classList.toggle('dark',state.darkMode);save();render();}
+function updateNickname(val){state.nickname=val.trim();save();}
+function toggleSidebar(){
+    const sb=document.getElementById('sidebar'),btn=document.getElementById('sidebarToggle');
+    sb.classList.toggle('collapsed');const c=sb.classList.contains('collapsed');
+    btn.classList.toggle('shifted',c);btn.textContent=c?'▶':'◀';
+}
+function addCategory(){const n=document.getElementById('newCatName').value.trim(),c=document.getElementById('newCatColor').value;if(!n)return;state.categories[n]=c;save();render();}
+function renameHabit(idx){
+    const el=document.getElementById('rename-'+idx);if(!el)return;const cur=state.habits[idx].name;
+    el.innerHTML=`<input class="rename-input" type="text" value="${cur}" onblur="finishRename(${idx},this.value)" onkeydown="if(event.key==='Enter')this.blur()" autofocus>`;
+    el.querySelector('input').focus();
+}
+function finishRename(idx,val){val=val.trim();if(val&&val!==state.habits[idx].name){state.habits[idx].name=val;save();}render();}
+function addHabit(){const n=document.getElementById('newHabit').value.trim(),c=document.getElementById('newCat').value,f=document.getElementById('newFreq').value;if(!n)return;state.habits.push({name:n,category:c,freq:f});save();render();}
+function removeHabit(idx){state.habits.splice(idx,1);save();render();}
+function exportData(){const b=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`habits_${viewYear}_${viewMonth+1}.json`;a.click();}
+function importData(e){const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=function(ev){try{const imp=JSON.parse(ev.target.result);if(imp.habits&&imp.checks){Object.assign(state,imp);if(!state.categories)state.categories={...DEFAULT_CATEGORIES};if(!state.reflections)state.reflections={};state.habits.forEach(h=>{if(!h.freq)h.freq='daily';});save();render();}}catch(err){}};r.readAsText(file);e.target.value='';}
+function saveReflection(val){state.reflections[`${viewYear}-${String(viewMonth+1).padStart(2,'0')}`]=val;save();}
+function getReflection(){return state.reflections[`${viewYear}-${String(viewMonth+1).padStart(2,'0')}`]||'';}
+
+function renderYearHeatmap(){
+    const yr=viewYear,dk2=isDk();
+    const hc2=dk2?['#1a1820','#3a2a3a','#5a3a5a','#8a5a7a','#c97a9a']:['#f5eef2','#f0c8d4','#e8a0b8','#d88098','#c86080'];
+    const startDate=new Date(yr,0,1),endDate=new Date(yr,11,31);
+    const totalDays=Math.ceil((endDate-startDate)/86400000)+1;
+    let cols=[],col=new Array(7).fill(null),dayCount=0;
+    for(let i=0;i<totalDays;i++){
+        const d=new Date(yr,0,1+i),dw=d.getDay(),m=d.getMonth(),dd=d.getDate();
+        if(dw===0&&dayCount>0){cols.push(col);col=new Array(7).fill(null);}
+        let pct=0;const isFut=d>today;
+        if(!isFut&&state.habits.length){let dn=0,t=0;for(let hi=0;hi<state.habits.length;hi++){const k=`${yr}-${String(m+1).padStart(2,'0')}-${String(dd).padStart(2,'0')}_${hi}`;if(haG(hi,yr,m,dd)){t++;if(state.checks[k])dn++;}}pct=t?dn/t:0;}
+        col[dw]={pct,future:isFut,month:m,day:dd};dayCount++;
+    }
+    if(col.some(c=>c!==null))cols.push(col);
+    const mns=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const cellsH=cols.map(c=>{const cells=c.map(cell=>{if(!cell)return`<div class="heatmap-cell" style="visibility:hidden"></div>`;const ci=cell.future?0:Math.min(Math.floor(cell.pct*4.99),4);return`<div class="heatmap-cell" style="background:${hc2[ci]}" title="${mns[cell.month]} ${cell.day}: ${Math.round(cell.pct*100)}%"></div>`;}).join('');return`<div class="heatmap-col">${cells}</div>`;}).join('');
+    let monthRow=cols.map(c=>{const f=c.find(x=>x!==null);return f?f.month:-1;});
+    let mhH='',prevM=-1,span=0;
+    for(let i=0;i<=monthRow.length;i++){const m=i<monthRow.length?monthRow[i]:-2;if(m!==prevM&&prevM>=0){mhH+=`<span class="heatmap-month-label" style="width:${span*11}px;display:inline-block;">${mns[prevM]}</span>`;span=0;}span++;prevM=m;}
+    return`<div class="heatmap-card"><div class="section-bar" style="margin-top:0;">${yr} Overview</div><div class="heatmap-months">${mhH}</div><div class="heatmap-grid">${cellsH}</div><div class="heatmap-legend"><span>Less</span>${hc2.map(c=>`<div class="heatmap-cell" style="background:${c}"></div>`).join('')}<span>More</span></div></div>`;
+}
+
+render();
+</script>
+</body>
+</html>

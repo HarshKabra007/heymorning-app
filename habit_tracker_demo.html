@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HeyMorning Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#1a1820;display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:'DM Sans',sans-serif;overflow:hidden;}
+
+.demo-container{width:900px;height:560px;position:relative;overflow:hidden;border-radius:20px;box-shadow:0 40px 100px rgba(0,0,0,0.4);}
+
+/* FAKE BROWSER FRAME */
+.browser-frame{width:100%;height:100%;background:#faf8f2;position:relative;display:flex;flex-direction:column;}
+.browser-bar{height:32px;background:#f0ede6;display:flex;align-items:center;padding:0 12px;gap:8px;flex-shrink:0;}
+.browser-dot{width:10px;height:10px;border-radius:50%;}
+.browser-dot.r{background:#ff5f57;}.browser-dot.y{background:#ffbd2e;}.browser-dot.g{background:#28c840;}
+.browser-url{flex:1;text-align:center;font-size:0.55rem;color:#8a8590;font-weight:500;}
+
+/* APP CONTENT */
+.app-content{flex:1;overflow:hidden;position:relative;}
+
+/* SLIDES */
+.slide{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;transition:opacity 0.8s ease;padding:20px;}
+.slide.active{opacity:1;}
+
+/* CURSOR */
+.cursor{position:absolute;width:20px;height:20px;z-index:50;pointer-events:none;transition:all 0.6s cubic-bezier(0.4,0,0.2,1);opacity:0;}
+.cursor::after{content:"";position:absolute;width:0;height:0;border-left:8px solid #2d2a30;border-top:5px solid transparent;border-bottom:5px solid transparent;transform:rotate(-45deg);filter:drop-shadow(1px 1px 2px rgba(0,0,0,0.3));}
+.cursor.visible{opacity:1;}
+.cursor.click::before{content:"";position:absolute;width:30px;height:30px;border-radius:50%;background:rgba(122,174,212,0.3);top:-5px;left:-5px;animation:clickPulse 0.4s ease-out;}
+
+@keyframes clickPulse{0%{transform:scale(0.5);opacity:1}100%{transform:scale(1.5);opacity:0}}
+
+/* SLIDE 1: INTRO */
+.intro-slide{display:flex;align-items:center;justify-content:center;flex-direction:column;background:linear-gradient(160deg,#f0f7ff 0%,#faf8f2 40%,#fef6f8 100%);}
+.intro-logo{font-family:'Playfair Display',serif;font-size:2.8rem;font-weight:700;opacity:0;transform:translateY(20px);animation:fadeUp 0.8s 0.3s ease forwards;}
+.intro-logo span{color:#e8899a;}
+.intro-sub{font-size:0.9rem;color:#5a5560;margin-top:8px;opacity:0;animation:fadeUp 0.6s 0.8s ease forwards;}
+.intro-price{margin-top:20px;background:#2d2a30;color:#faf8f2;padding:10px 28px;border-radius:10px;font-weight:600;font-size:0.85rem;opacity:0;animation:fadeUp 0.6s 1.2s ease forwards;}
+
+@keyframes fadeUp{to{opacity:1;transform:translateY(0)}}
+
+/* SLIDE 2: ADD HABITS */
+.add-slide{background:#faf8f2;}
+.add-slide .slide-title{font-size:0.65rem;text-transform:uppercase;letter-spacing:3px;color:#e8899a;font-weight:700;margin-bottom:16px;opacity:0;animation:fadeUp 0.5s 0.2s ease forwards;}
+.add-slide h2{font-family:'Playfair Display',serif;font-size:1.6rem;margin-bottom:24px;opacity:0;animation:fadeUp 0.5s 0.4s ease forwards;}
+.habit-input-demo{display:flex;gap:8px;margin-bottom:20px;opacity:0;animation:fadeUp 0.5s 0.6s ease forwards;}
+.habit-input-demo input{flex:1;padding:10px 14px;border:1px solid #ede8df;border-radius:8px;font-size:0.8rem;font-family:'DM Sans';background:#fff;color:#2d2a30;}
+.habit-input-demo button{background:#2d2a30;color:#faf8f2;border:none;padding:10px 20px;border-radius:8px;font-weight:600;font-size:0.8rem;cursor:pointer;}
+.habit-list-demo{display:flex;flex-direction:column;gap:6px;}
+.habit-item-demo{display:flex;align-items:center;gap:12px;padding:10px 14px;background:#fff;border:1px solid #ede8df;border-radius:8px;opacity:0;transform:translateX(-20px);}
+.habit-item-demo.show{opacity:1;transform:translateX(0);transition:all 0.4s ease;}
+.habit-check{width:18px;height:18px;border-radius:3px;border:2px solid #e0d9ce;}
+.habit-check.checked{border-color:transparent;}
+.habit-item-name{font-size:0.8rem;font-weight:500;flex:1;}
+.habit-item-freq{font-size:0.55rem;color:#8a8590;background:#f5f3ee;padding:3px 8px;border-radius:4px;font-weight:600;}
+
+/* SLIDE 3: GRID */
+.grid-slide{background:#faf8f2;display:flex;flex-direction:column;}
+.grid-slide .slide-title{font-size:0.65rem;text-transform:uppercase;letter-spacing:3px;color:#7ec4a0;font-weight:700;margin-bottom:12px;opacity:0;animation:fadeUp 0.5s 0.2s ease forwards;}
+.grid-slide h2{font-family:'Playfair Display',serif;font-size:1.6rem;margin-bottom:20px;opacity:0;animation:fadeUp 0.5s 0.4s ease forwards;}
+.mini-grid{display:flex;flex-direction:column;gap:2px;opacity:0;animation:fadeUp 0.5s 0.6s ease forwards;}
+.grid-header{display:flex;gap:2px;margin-left:100px;margin-bottom:4px;}
+.grid-header span{width:28px;text-align:center;font-size:0.5rem;color:#8a8590;font-weight:600;}
+.grid-row{display:flex;align-items:center;gap:2px;}
+.grid-label{width:96px;font-size:0.7rem;font-weight:500;color:#5a5560;text-align:right;padding-right:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.grid-cell{width:28px;height:22px;border-radius:3px;transition:all 0.15s ease;cursor:pointer;}
+.grid-cell.empty{background:#f0ede6;}
+.grid-cell.pop{animation:cellPop 0.3s ease;}
+@keyframes cellPop{0%{transform:scale(1)}50%{transform:scale(1.3)}100%{transform:scale(1)}}
+
+/* SLIDE 4: CHARTS */
+.chart-slide{background:#faf8f2;display:flex;gap:20px;}
+.chart-left{flex:1;display:flex;flex-direction:column;}
+.chart-slide .slide-title{font-size:0.65rem;text-transform:uppercase;letter-spacing:3px;color:#7aaed4;font-weight:700;margin-bottom:12px;opacity:0;animation:fadeUp 0.5s 0.2s ease forwards;}
+.chart-slide h2{font-family:'Playfair Display',serif;font-size:1.4rem;margin-bottom:16px;opacity:0;animation:fadeUp 0.5s 0.4s ease forwards;}
+.mini-bars{display:flex;align-items:flex-end;gap:4px;flex:1;padding-bottom:20px;opacity:0;animation:fadeUp 0.5s 0.6s ease forwards;}
+.mini-bar{flex:1;border-radius:3px 3px 0 0;transition:height 1s ease;height:0;}
+.mini-bar-label{font-size:0.4rem;color:#8a8590;text-align:center;margin-top:4px;}
+.chart-right{width:180px;display:flex;flex-direction:column;gap:12px;padding-top:40px;}
+.mini-ring-wrap{text-align:center;opacity:0;animation:fadeUp 0.5s ease forwards;}
+.mini-ring-label{font-size:0.55rem;color:#8a8590;font-weight:600;margin-top:4px;}
+
+/* SLIDE 5: DARK MODE */
+.dark-slide{background:#121016;display:flex;align-items:center;justify-content:center;flex-direction:column;transition:background 1s;}
+.dark-slide .slide-title{font-size:0.65rem;text-transform:uppercase;letter-spacing:3px;color:#e8899a;font-weight:700;margin-bottom:12px;opacity:0;animation:fadeUp 0.5s 0.3s ease forwards;}
+.dark-slide h2{font-family:'Playfair Display',serif;font-size:1.8rem;color:#eeeaf0;margin-bottom:16px;opacity:0;animation:fadeUp 0.5s 0.5s ease forwards;}
+.dark-slide p{color:#9a94a4;font-size:0.85rem;opacity:0;animation:fadeUp 0.5s 0.7s ease forwards;}
+.dark-toggle-demo{width:48px;height:26px;border-radius:13px;background:#3a3440;margin-top:20px;position:relative;opacity:0;animation:fadeUp 0.5s 0.9s ease forwards;}
+.dark-toggle-knob{width:20px;height:20px;border-radius:50%;background:#eeeaf0;position:absolute;top:3px;left:3px;transition:left 0.3s;display:flex;align-items:center;justify-content:center;font-size:0.55rem;}
+.dark-toggle-knob.on{left:25px;background:#e8c88a;}
+
+/* SLIDE 6: CTA */
+.cta-slide{background:linear-gradient(160deg,#f0f7ff 0%,#faf8f2 40%,#fef6f8 100%);display:flex;align-items:center;justify-content:center;flex-direction:column;}
+.cta-slide h2{font-family:'Playfair Display',serif;font-size:2.2rem;margin-bottom:8px;opacity:0;animation:fadeUp 0.6s 0.3s ease forwards;}
+.cta-old{font-size:1rem;color:#aaa5b0;text-decoration:line-through;opacity:0;animation:fadeUp 0.5s 0.6s ease forwards;}
+.cta-price{font-family:'Playfair Display',serif;font-size:3.5rem;font-weight:700;color:#2d2a30;opacity:0;animation:fadeUp 0.6s 0.8s ease forwards;}
+.cta-note{font-size:0.8rem;color:#5a5560;margin-top:4px;opacity:0;animation:fadeUp 0.5s 1s ease forwards;}
+.cta-btn{margin-top:24px;background:#2d2a30;color:#faf8f2;padding:14px 36px;border-radius:10px;font-weight:600;font-size:0.95rem;text-decoration:none;opacity:0;animation:fadeUp 0.5s 1.2s ease forwards;transition:transform 0.2s;}
+.cta-btn:hover{transform:scale(1.03);}
+
+/* PROGRESS BAR */
+.demo-progress{position:absolute;bottom:0;left:0;height:3px;background:linear-gradient(90deg,#7aaed4,#e8899a,#7ec4a0,#e8c88a);transition:width 0.3s linear;z-index:10;}
+
+/* SLIDE COUNTER */
+.slide-counter{position:absolute;bottom:12px;right:16px;font-size:0.55rem;color:#aaa5b0;font-weight:600;z-index:10;}
+</style>
+</head>
+<body>
+
+<div class="demo-container" id="demo">
+    <div class="browser-frame">
+        <div class="browser-bar">
+            <div class="browser-dot r"></div>
+            <div class="browser-dot y"></div>
+            <div class="browser-dot g"></div>
+            <div class="browser-url">heymorning.app/tracker</div>
+        </div>
+        <div class="app-content" id="appContent">
+            <!-- SLIDE 1: INTRO -->
+            <div class="slide intro-slide active" data-duration="3000">
+                <div class="intro-logo">Hey<span>Morning</span></div>
+                <div class="intro-sub">Build habits that actually stick.</div>
+                <div class="intro-price">Just ₹29 — Lifetime Access</div>
+            </div>
+
+            <!-- SLIDE 2: ADD HABITS -->
+            <div class="slide add-slide" data-duration="5000">
+                <div class="slide-title">Step 1</div>
+                <h2>Add your habits</h2>
+                <div class="habit-input-demo">
+                    <input type="text" id="typeInput" readonly>
+                    <button>+ Add</button>
+                </div>
+                <div class="habit-list-demo" id="habitList">
+                    <div class="habit-item-demo" id="h1">
+                        <div class="habit-check" style="background:#7aaed4;border-color:#7aaed4;"></div>
+                        <span class="habit-item-name">Meditation</span>
+                        <span class="habit-item-freq">Daily</span>
+                    </div>
+                    <div class="habit-item-demo" id="h2">
+                        <div class="habit-check" style="background:#e8899a;border-color:#e8899a;"></div>
+                        <span class="habit-item-name">Exercise</span>
+                        <span class="habit-item-freq">Daily</span>
+                    </div>
+                    <div class="habit-item-demo" id="h3">
+                        <div class="habit-check" style="background:#7ec4a0;border-color:#7ec4a0;"></div>
+                        <span class="habit-item-name">Read 30 mins</span>
+                        <span class="habit-item-freq">Daily</span>
+                    </div>
+                    <div class="habit-item-demo" id="h4">
+                        <div class="habit-check" style="background:#e8c88a;border-color:#e8c88a;"></div>
+                        <span class="habit-item-name">No junk food</span>
+                        <span class="habit-item-freq">Daily</span>
+                    </div>
+                    <div class="habit-item-demo" id="h5">
+                        <div class="habit-check" style="background:#7aaed4;border-color:#7aaed4;"></div>
+                        <span class="habit-item-name">Journal</span>
+                        <span class="habit-item-freq">Weekdays</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SLIDE 3: GRID -->
+            <div class="slide grid-slide" data-duration="5500">
+                <div class="slide-title">Step 2</div>
+                <h2>Check off your days</h2>
+                <div class="mini-grid">
+                    <div class="grid-header" id="gridHeader"></div>
+                    <div id="gridRows"></div>
+                </div>
+            </div>
+
+            <!-- SLIDE 4: CHARTS -->
+            <div class="slide chart-slide" data-duration="5000">
+                <div class="chart-left">
+                    <div class="slide-title">Step 3</div>
+                    <h2>Watch your progress</h2>
+                    <div class="mini-bars" id="miniBars"></div>
+                </div>
+                <div class="chart-right">
+                    <div class="mini-ring-wrap" style="animation-delay:0.8s">
+                        <svg width="80" height="80" viewBox="0 0 80 80">
+                            <circle cx="40" cy="40" r="32" fill="none" stroke="#e8f0f8" stroke-width="6"/>
+                            <circle cx="40" cy="40" r="32" fill="none" stroke="#7aaed4" stroke-width="6" stroke-dasharray="201" stroke-dashoffset="201" stroke-linecap="round" transform="rotate(-90 40 40)" id="ring1"/>
+                        </svg>
+                        <div class="mini-ring-label">Week 1 — <span id="ring1pct">0</span>%</div>
+                    </div>
+                    <div class="mini-ring-wrap" style="animation-delay:1s">
+                        <svg width="80" height="80" viewBox="0 0 80 80">
+                            <circle cx="40" cy="40" r="32" fill="none" stroke="#fce8ec" stroke-width="6"/>
+                            <circle cx="40" cy="40" r="32" fill="none" stroke="#e8899a" stroke-width="6" stroke-dasharray="201" stroke-dashoffset="201" stroke-linecap="round" transform="rotate(-90 40 40)" id="ring2"/>
+                        </svg>
+                        <div class="mini-ring-label">Week 2 — <span id="ring2pct">0</span>%</div>
+                    </div>
+                    <div class="mini-ring-wrap" style="animation-delay:1.2s">
+                        <svg width="80" height="80" viewBox="0 0 80 80">
+                            <circle cx="40" cy="40" r="32" fill="none" stroke="#e4f4ec" stroke-width="6"/>
+                            <circle cx="40" cy="40" r="32" fill="none" stroke="#7ec4a0" stroke-width="6" stroke-dasharray="201" stroke-dashoffset="201" stroke-linecap="round" transform="rotate(-90 40 40)" id="ring3"/>
+                        </svg>
+                        <div class="mini-ring-label">Week 3 — <span id="ring3pct">0</span>%</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SLIDE 5: DARK MODE -->
+            <div class="slide dark-slide" data-duration="3500">
+                <div class="slide-title">Bonus</div>
+                <h2>Beautiful dark mode</h2>
+                <p>Easy on the eyes, day or night.</p>
+                <div class="dark-toggle-demo">
+                    <div class="dark-toggle-knob" id="darkKnob">☀</div>
+                </div>
+            </div>
+
+            <!-- SLIDE 6: CTA -->
+            <div class="slide cta-slide" data-duration="4000">
+                <h2>Start building better habits.</h2>
+                <div class="cta-old">₹199</div>
+                <div class="cta-price">₹29</div>
+                <div class="cta-note">One-time. Lifetime access. No subscription.</div>
+                <a href="habit_tracker_landing.html" class="cta-btn">Get HeyMorning →</a>
+            </div>
+
+            <div class="demo-progress" id="progress"></div>
+            <div class="slide-counter" id="counter">1 / 6</div>
+        </div>
+    </div>
+    <div class="cursor" id="cursor"></div>
+</div>
+
+<script>
+const slides=document.querySelectorAll('.slide');
+const progress=document.getElementById('progress');
+const counter=document.getElementById('counter');
+const cursor=document.getElementById('cursor');
+let current=0;
+const totalDuration=Array.from(slides).reduce((s,el)=>s+parseInt(el.dataset.duration),0);
+let elapsed=0;
+
+const WC=['#7aaed4','#e8899a','#7ec4a0','#7aaed4','#e8c88a'];
+const WBG=['#e8f0f8','#fce8ec','#e4f4ec','#e8f0f8','#faf2e0'];
+const habits=['Meditation','Exercise','Read 30 mins','No junk food','Journal'];
+
+function buildGrid(){
+    const header=document.getElementById('gridHeader');
+    const rows=document.getElementById('gridRows');
+    let hH='';
+    for(let d=1;d<=21;d++) hH+=`<span>${d}</span>`;
+    header.innerHTML=hH;
+    let rH='';
+    habits.forEach((h,hi)=>{
+        rH+=`<div class="grid-row"><span class="grid-label">${h}</span>`;
+        for(let d=1;d<=21;d++){
+            const wi=Math.floor((d-1)/7);
+            rH+=`<div class="grid-cell empty" data-h="${hi}" data-d="${d}" data-w="${wi}" id="gc${hi}_${d}"></div>`;
+        }
+        rH+=`</div>`;
+    });
+    rows.innerHTML=rH;
+}
+
+function buildBars(){
+    const cont=document.getElementById('miniBars');
+    let h='';
+    for(let d=1;d<=21;d++){
+        const wi=Math.floor((d-1)/7);
+        h+=`<div style="flex:1;display:flex;flex-direction:column;align-items:center;">
+            <div class="mini-bar" id="bar${d}" style="background:${WC[wi]}"></div>
+            <div class="mini-bar-label">${d}</div>
+        </div>`;
+    }
+    cont.innerHTML=h;
+}
+
+buildGrid();
+buildBars();
+
+function typeText(el,text,delay,cb){
+    let i=0;
+    el.value='';
+    const iv=setInterval(()=>{
+        el.value+=text[i];i++;
+        if(i>=text.length){clearInterval(iv);if(cb)setTimeout(cb,300);}
+    },80);
+    setTimeout(()=>{},delay);
+}
+
+function showHabits(){
+    const items=['h1','h2','h3','h4','h5'];
+    items.forEach((id,i)=>{
+        setTimeout(()=>{document.getElementById(id).classList.add('show');},300+i*400);
+    });
+}
+
+function animateGrid(){
+    const pattern=[
+        [0,1],[0,2],[0,3],[0,5],[0,6],[0,7],[0,8],[0,10],[0,11],[0,13],[0,14],[0,15],
+        [1,1],[1,3],[1,4],[1,5],[1,7],[1,8],[1,9],[1,11],[1,12],[1,14],[1,15],
+        [2,1],[2,2],[2,3],[2,4],[2,6],[2,7],[2,8],[2,9],[2,10],[2,12],[2,13],[2,14],[2,15],
+        [3,2],[3,3],[3,5],[3,6],[3,7],[3,9],[3,10],[3,11],[3,13],[3,14],
+        [4,1],[4,2],[4,3],[4,4],[4,5],[4,8],[4,9],[4,10],[4,11],[4,12],[4,15]
+    ];
+    pattern.forEach(([h,d],i)=>{
+        setTimeout(()=>{
+            const cell=document.getElementById(`gc${h}_${d}`);
+            if(cell){
+                const wi=parseInt(cell.dataset.w);
+                cell.style.background=WC[wi];
+                cell.classList.add('pop');
+            }
+        },200+i*60);
+    });
+}
+
+function animateBars(){
+    const heights=[85,70,90,60,75,95,80,65,88,72,55,92,78,68,82,90,74,86,62,80,70];
+    heights.forEach((h,i)=>{
+        setTimeout(()=>{
+            const bar=document.getElementById(`bar${i+1}`);
+            if(bar) bar.style.height=h*1.5+'px';
+        },200+i*80);
+    });
+    setTimeout(()=>{
+        const r1=document.getElementById('ring1');
+        const r2=document.getElementById('ring2');
+        const r3=document.getElementById('ring3');
+        if(r1){r1.style.transition='stroke-dashoffset 1.2s ease';r1.style.strokeDashoffset='40';}
+        if(r2){r2.style.transition='stroke-dashoffset 1.2s ease';r2.style.strokeDashoffset='60';}
+        if(r3){r3.style.transition='stroke-dashoffset 1.2s ease';r3.style.strokeDashoffset='30';}
+        animateCounter('ring1pct',80,1200);
+        animateCounter('ring2pct',70,1200);
+        animateCounter('ring3pct',85,1200);
+    },600);
+}
+
+function animateCounter(id,target,dur){
+    const el=document.getElementById(id);
+    let start=0;const step=dur/target;
+    const iv=setInterval(()=>{start++;el.textContent=start;if(start>=target)clearInterval(iv);},step);
+}
+
+function animateDark(){
+    setTimeout(()=>{
+        const knob=document.getElementById('darkKnob');
+        if(knob){knob.classList.add('on');knob.textContent='☾';}
+    },800);
+}
+
+function goSlide(n){
+    slides.forEach(s=>s.classList.remove('active'));
+    slides[n].classList.add('active');
+    counter.textContent=`${n+1} / ${slides.length}`;
+
+    if(n===1){
+        setTimeout(()=>typeText(document.getElementById('typeInput'),'Meditation',0),400);
+        showHabits();
+    }
+    if(n===2) setTimeout(animateGrid,400);
+    if(n===3) setTimeout(animateBars,300);
+    if(n===4) animateDark();
+}
+
+function runDemo(){
+    current=0;elapsed=0;
+    goSlide(0);
+
+    const tick=50;
+    const iv=setInterval(()=>{
+        elapsed+=tick;
+        const pct=(elapsed/totalDuration)*100;
+        progress.style.width=pct+'%';
+
+        let acc=0;
+        for(let i=0;i<slides.length;i++){
+            acc+=parseInt(slides[i].dataset.duration);
+            if(elapsed>=acc && current===i && i<slides.length-1){
+                current=i+1;
+                goSlide(current);
+            }
+        }
+        if(elapsed>=totalDuration){
+            clearInterval(iv);
+            setTimeout(()=>{
+                progress.style.width='0%';
+                resetDemo();
+                runDemo();
+            },1500);
+        }
+    },tick);
+}
+
+function resetDemo(){
+    document.querySelectorAll('.habit-item-demo').forEach(el=>el.classList.remove('show'));
+    document.querySelectorAll('.grid-cell').forEach(el=>{el.style.background='';el.classList.remove('pop');el.classList.add('empty');});
+    document.querySelectorAll('.mini-bar').forEach(el=>el.style.height='0');
+    ['ring1','ring2','ring3'].forEach(id=>{const el=document.getElementById(id);if(el){el.style.transition='none';el.style.strokeDashoffset='201';}});
+    ['ring1pct','ring2pct','ring3pct'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent='0';});
+    const knob=document.getElementById('darkKnob');if(knob){knob.classList.remove('on');knob.textContent='☀';}
+    const inp=document.getElementById('typeInput');if(inp)inp.value='';
+}
+
+runDemo();
+</script>
+</body>
+</html>
